@@ -4,7 +4,11 @@ The voice and video service for **Secrets**. It creates LiveKit rooms for conver
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/titan717/voice.secretsapi)
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template?template=https://github.com/titan717/voice.secretsapi)
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/titan717/voice.secretsapi&env=LIVEKIT_URL,LIVEKIT_API_KEY,LIVEKIT_API_SECRET,JWT_SECRET)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/titan717/voice.secretsapi&project-name=secrets-voice&env=LIVEKIT_URL,LIVEKIT_API_KEY,LIVEKIT_API_SECRET,JWT_SECRET&envDescription=LiveKit%20credentials%20and%20the%20Secrets%20API%20JWT_SECRET&envLink=https://github.com/titan717/voice.secretsapi%23environment)
+
+- **Render** reads [`render.yaml`](render.yaml), the Blueprint, and prompts for any `sync: false` env vars.
+- **Railway** builds the [`Dockerfile`](Dockerfile) using [`railway.json`](railway.json), with a `/health` healthcheck. If the button opens an empty project, use **New Project → Deploy from GitHub repo → titan717/voice.secretsapi** instead. Railway's official one-click buttons require a published template.
+- **Vercel** deploys [`api/index.ts`](api/index.ts) as a Node.js Function, using [`vercel.json`](vercel.json).
 
 ## Run locally
 
