@@ -14,4 +14,4 @@ export interface TokenResponse { token: string; url: string; room: string }
 export interface RoomInfo { room: string; participants: number }
 
 /** Secrets API session JWT payload (HS256, signed with JWT_SECRET). */
-export interface SessionClaims { sub: string; username?: string; did?: string; exp?: number; iat?: number }
+export interface SessionClaims { sub: string; username?: string; did?: string; typ?: "access"; ver?: number; exp: number; iat?: number }

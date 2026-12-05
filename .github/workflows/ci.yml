@@ -1,6 +1,6 @@
 name: CI
 on:
-  push: { branches: [main] }
+  push: { branches: [main, "cook/**"] }
   pull_request:
 jobs:
   build:
@@ -12,8 +12,13 @@ jobs:
         with: { node-version: 20, cache: pnpm }
       - run: pnpm install --frozen-lockfile=false
       - run: pnpm typecheck
+      - run: pnpm test
       - run: pnpm build
       - name: Smoke test
         run: |
           node dist/index.js & sleep 2
           curl -fsS http://localhost:8791/health
+      - name: Production refuses an open config
+        run: |
+          if NODE_ENV=production CORS_ORIGIN='*' JWT_SECRET=x node dist/index.js; then echo "started with CORS_ORIGIN=*"; exit 1; fi
+          if NODE_ENV=production CORS_ORIGIN=https://a.example node dist/index.js; then echo "started without JWT_SECRET"; exit 1; fi

@@ -10,8 +10,11 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "20"
+      - key: NODE_ENV
+        value: production
+      # Required in production: the web app origin(s), comma separated. "*" is refused.
       - key: CORS_ORIGIN
-        value: "*"
+        sync: false
       - key: LIVEKIT_URL
         sync: false
       - key: LIVEKIT_API_KEY

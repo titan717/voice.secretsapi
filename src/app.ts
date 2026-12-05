@@ -2,33 +2,33 @@ import { randomUUID } from "node:crypto";
 import cors from "@fastify/cors";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { AuthError, bearer, verifyJwt } from "./auth.js";
+import { loadConfig } from "./config.js";
 import type { CreateRoomBody, RoomInfo, TokenBody, TokenResponse, VoiceRoom } from "./contract.js";
 import { describeLiveKitError, ensureRoom, joinToken, liveKitConfig, missingLiveKitVars, participantCount, type LiveKitConfig } from "./livekit.js";
 
-const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 const ROOM_RE = /^[A-Za-z0-9_-]{1,160}$/;
 const CONV_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
 interface Caller { userId: string; username?: string; deviceId?: string; anonymous: boolean; token?: string }
 
-function corsOrigin(): boolean | string | string[] {
-  const raw = (process.env.CORS_ORIGIN ?? "*").trim();
-  if (raw === "*" || raw === "") return true;
-  const list = raw.split(",").map((s) => s.trim()).filter(Boolean);
-  return list.length === 1 ? list[0] : list;
-}
-
 const fail = (reply: FastifyReply, status: number, error: string, message: string) => reply.status(status).send({ error, message });
 
-export async function buildApp(): Promise<FastifyInstance> {
+/** Builds the app. Throws ConfigError on unsafe production settings (see config.ts). */
+export async function buildApp(env: NodeJS.ProcessEnv = process.env, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
+  const config = loadConfig(env);
   const app = Fastify({
-    logger: { level: process.env.LOG_LEVEL || "info", redact: { paths: ['req.headers["authorization"]', 'req.headers["cookie"]'], censor: "[redacted]" } },
+    logger: opts.logger === false ? false : { level: env.LOG_LEVEL || "info", redact: { paths: ['req.headers["authorization"]', 'req.headers["cookie"]'], censor: "[redacted]" } },
     trustProxy: true,
   });
-  await app.register(cors, { origin: corsOrigin(), methods: ["GET", "POST", "OPTIONS"], allowedHeaders: ["content-type", "authorization"], maxAge: 86400 });
+  const allowed = config.cors;
+  await app.register(cors, {
+    // Exact allow-list: reflect the Origin only when listed ("any" is a development-only opt-in).
+    origin: (origin, cb) => cb(null, allowed === "any" ? true : !!origin && allowed.includes(origin)),
+    methods: ["GET", "POST", "OPTIONS"], allowedHeaders: ["content-type", "authorization"], maxAge: 86400 });
 
-  const jwtSecret = process.env.JWT_SECRET?.trim();
-  if (!jwtSecret) app.log.warn("JWT_SECRET is not set: allowing ANONYMOUS access (development only). Set JWT_SECRET to the Secrets API secret in production.");
+  const jwtSecret = config.jwtSecret;
+  for (const w of config.warnings) app.log.warn(w);
   if (!liveKitConfig()) app.log.warn(`LiveKit not configured (missing ${missingLiveKitVars().join(", ")}); room/token endpoints will return 503.`);
 
   app.setErrorHandler((err: any, _req, reply) => {
